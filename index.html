@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>System Alert</title>
+<style>
+  :root{
+    --bg:#06070a;
+    --panel:#0f1720;
+    --accent:#ff3b3b;
+    --muted:#9aa6b8;
+    --glass: rgba(255,255,255,0.03);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:linear-gradient(180deg,#03050a,#071021);font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial; color:#eef2f8}
+  .wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .card{width:100%;max-width:480px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;padding:20px;position:relative;border:1px solid rgba(255,255,255,0.03);box-shadow:0 30px 60px rgba(2,6,23,0.7)}
+  /* small byline top-right */
+  .byline{position:absolute;right:12px;top:10px;font-size:12px;color:var(--muted)}
+  .byline strong{color:#fff;margin-left:6px}
+  /* main */
+  .center{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:6px}
+  .avatar{width:180px;height:180px;border-radius:12px;overflow:hidden;border:4px solid rgba(255,255,255,0.03);background:linear-gradient(180deg,#0b1220,#0d1626);display:flex;align-items:center;justify-content:center}
+  .avatar img{width:100%;height:100%;object-fit:cover;display:block}
+  .threat{font-size:18px;font-weight:800;color:var(--accent);text-align:center}
+  .desc{font-size:13px;color:var(--muted);text-align:center;max-width:360px}
+  .timer{font-family: 'Courier New', monospace;font-size:40px;font-weight:800;color:var(--accent);margin-top:6px}
+  .controls{display:flex;gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .pin{padding:10px;border-radius:10px;border:0;background:#0b1220;color:#fff;outline:none;min-width:160px;font-size:14px}
+  .btn{padding:10px 14px;border-radius:10px;border:0;background:linear-gradient(180deg,var(--accent),#c31b1b);color:#fff;font-weight:700;cursor:pointer}
+  .tel{margin-top:12px;font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:center}
+  .tel a{color:#fff;font-weight:800;text-decoration:none;background:rgba(255,255,255,0.02);padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.02)}
+  .note{margin-top:12px;font-size:12px;color:var(--muted);text-align:center}
+  @media (max-width:520px){
+    .avatar{width:140px;height:140px}
+    .timer{font-size:30px}
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card" role="dialog" aria-label="Security Alert">
+      <div class="byline">by <strong>mister44</strong></div>
+
+      <div class="center">
+        <!-- Ganti src gambar pembuat di bawah -->
+        <div class="avatar" aria-hidden="false">
+          <img id="creatorPhoto" src="logo.jpg" alt="Foto Pembuat (mister44)">
+        </div>
+
+        <div class="threat">Semua file akan TERHAPUS jika tidak membuka dalam 03:00:00</div>
+        <div class="desc">Sistem akan menghapus & mengunci file secara permanen setelah waktu habis. Untuk membuka kembali, masukkan PIN atau hubungi telepon pembuat.</div>
+
+        <div class="timer" id="timer">03:00:00</div>
+
+        <div class="controls" aria-hidden="false">
+          <input id="pin" class="pin" type="password" placeholder="Masukkan PIN" inputmode="numeric" maxlength="8" aria-label="PIN"/>
+          <button id="openBtn" class="btn" type="button">Buka</button>
+        </div>
+
+        <div class="tel">
+          <div style="color:var(--muted);font-size:13px">Hubungi tele:</div>
+          <!-- Ganti nomor telepon href dan text sesuai kebutuhan -->
+          <a id="telLink" href="tel:@MISTER44_REAL">@MISTER44_REAL</a>
+        </div>
+
+        <div class="note" id="statusNote">Status: Enkripsi aktif — pembayaran belum diterima</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  SAFE DEMO:
+  - Semua aksi hanya di browser (DOM). Tidak ada penghapusan file.
+  - Ubah PIN di variabel CORRECT_PIN.
+  - Ubah nomor tele di <a id="telLink"> dan atribut href.
+  - Ubah foto pembuat dengan mengganti src pada #creatorPhoto.
+*/
+
+(function(){
+  const START_SECONDS = 3 * 60 * 60; // 3 jam
+  let sec = START_SECONDS;
+  const timerEl = document.getElementById('timer');
+  const statusNote = document.getElementById('statusNote');
+  const openBtn = document.getElementById('openBtn');
+  const pinInput = document.getElementById('pin');
+  const overlayWarning = null; // nothing destructive
+
+  const CORRECT_PIN = "1999"; // ubah PIN di sini jika mau
+
+  function fmt(s){
+    const h = String(Math.floor(s/3600)).padStart(2,'0');
+    const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+    const ss = String(s%60).padStart(2,'0');
+    return `${h}:${m}:${ss}`;
+  }
+
+  function tick(){
+    timerEl.textContent = fmt(sec);
+    if(sec > 0) sec--;
+    else {
+      timerEl.textContent = "00:00:00";
+      onTimeout();
+    }
+  }
+
+  let intv = setInterval(tick, 1000);
+  // initial render
+  timerEl.textContent = fmt(sec);
+
+  function onTimeout(){
+    clearInterval(intv);
+    statusNote.textContent = "Waktu habis — semua file TERHAPUS (simulasi).";
+    // show a visual alert (non-destructive)
+    document.querySelector('.threat').textContent = "WAKTU HABIS — FILE TERHAPUS";
+    // optionally flash background
+    flash();
+  }
+
+  function flash(){
+    const card = document.querySelector('.card');
+    let i=0;
+    const f = setInterval(()=>{
+      card.style.boxShadow = i%2 ? "0 30px 60px rgba(255,59,59,0.25)" : "0 30px 60px rgba(2,6,23,0.7)";
+      i++;
+      if(i>8) { clearInterval(f); card.style.boxShadow = "0 30px 60px rgba(2,6,23,0.7)"; }
+    },200);
+  }
+
+  openBtn.addEventListener('click', ()=>{
+    const val = pinInput.value.trim();
+    if(!val){ statusNote.textContent = "Masukkan PIN!"; setTimeout(()=>statusNote.textContent='Status: Enkripsi aktif — pembayaran belum diterima',1500); return; }
+    if(val === CORRECT_PIN){
+      clearInterval(intv);
+      timerEl.textContent = "UNLOCKED";
+      statusNote.textContent = "✅ PIN benar — akses dipulihkan (demo).";
+      document.querySelector('.threat').textContent = "Akses dipulihkan";
+      // small success highlight
+      document.querySelector('.timer').style.color = "lime";
+    } else {
+      statusNote.textContent = "❌ PIN salah!";
+      setTimeout(()=> statusNote.textContent='Status: Enkripsi aktif — pembayaran belum diterima',1500);
+    }
+  });
+
+  // enter key triggers open
+  pinInput.addEventListener('keydown', (e)=>{
+    if(e.key === 'Enter') openBtn.click();
+  });
+
+  // prevent accidental form submission / navigation on mobile enter
+  window.addEventListener('submit', (e)=> e.preventDefault());
+})();
+</script>
+</body>
+</html>
